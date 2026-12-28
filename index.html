@@ -491,6 +491,45 @@ body{
 @keyframes walk2{0%{transform:translateX(0) scaleX(1)}49.9%{transform:translateX(-70px) scaleX(1)}
   50%{transform:translateX(-70px) scaleX(-1)}100%{transform:translateX(0) scaleX(-1)}}
 
+/* صالة الكافيه */
+.cafeScene{position:relative;flex:1 1 auto;min-height:240px;border-radius:14px;overflow:hidden;
+  border:1px solid #4a3427;background:#2b2018}
+.cafeScene[hidden]{display:none}
+.cf-wall{position:absolute;inset:0 0 46% 0;background:
+  repeating-linear-gradient(90deg,#4a3524 0 24px,#513a27 24px 26px),
+  repeating-linear-gradient(0deg,transparent 0 20px,#00000014 20px 22px)}
+.cf-floor{position:absolute;inset:54% 0 0 0;background:
+  repeating-linear-gradient(0deg,#3a2a1c 0 13px,#33251a 13px 15px),
+  repeating-linear-gradient(90deg,transparent 0 42px,#00000022 42px 44px)}
+.cf-door{position:absolute;bottom:24%;inset-inline-start:2%;width:38px;height:76px;border-radius:4px 4px 0 0;
+  background:linear-gradient(#8a5a2b,#5e3b1c);border:3px solid #3b2a1c;box-shadow:inset 0 0 12px #00000055}
+.cf-door span{position:absolute;bottom:0;inset-inline:0;height:6px;background:#ffd98a55}
+.cf-window{position:absolute;top:8%;inset-inline-end:8%;width:64px;height:52px;border-radius:5px;
+  background:linear-gradient(#8ec5e8,#dff0f7 62%,#9fc27f 62%,#7ea363);border:4px solid #6b4423}
+.cf-board{position:absolute;top:12%;inset-inline-start:12%;width:84px;height:62px;border-radius:6px;
+  background:#1d2b26;border:3px solid #6b4423;padding:5px 6px}
+.cf-board b{display:block;font-size:7px;color:#cfe3d6;margin-bottom:3px}
+.cf-board i{display:block;font-size:7px;font-style:normal;color:#eaf3ee;line-height:1.6;opacity:.9}
+.cf-table{position:absolute;bottom:20%;width:64px;height:64px;z-index:4}
+.cf-table .tbl{position:absolute;bottom:14px;left:0;width:64px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,#c98a4f,#8a5a2b);border:2px solid #5e3b1c}
+.cf-table .tbl::after{content:"";position:absolute;left:50%;top:16px;width:4px;height:16px;margin-left:-2px;background:#5e3b1c}
+.cf-table .chair{position:absolute;bottom:0;width:16px;height:16px;border-radius:4px 4px 2px 2px;background:#6b4423}
+.cf-table .chair.c1{left:-12px}
+.cf-table .chair.c2{right:-12px}
+.cf-table .guest{position:absolute;bottom:20px;left:24px;font-size:16px;filter:brightness(.95)}
+.cf-table .cupOn{position:absolute;bottom:26px;left:30px;font-size:10px}
+.cf-table.full .tbl{background:radial-gradient(circle at 50% 30%,#e0a35f,#a9703a)}
+.cf-waiter{position:absolute;bottom:6%;left:6%;width:44px;height:68px;z-index:9;transition:left .9s linear}
+.cf-waiter .tray{position:absolute;top:-4px;left:14px;font-size:11px}
+.cf-waiter.walking{animation:wbob .5s ease-in-out infinite}
+@keyframes wbob{50%{transform:translateY(-3px)}}
+.cf-queue{position:absolute;top:6px;inset-inline-end:6px;background:#00000066;border:1px solid #ffffff1a;
+  border-radius:10px;padding:4px 8px;font-size:9px;color:#e8d3b6;display:flex;flex-direction:column;gap:1px;z-index:10}
+.cf-queue b{color:#ffd08a}
+.cf-hint{position:absolute;bottom:3px;inset-inline:0;text-align:center;font-size:9px;color:#c3a891;z-index:10}
+.nav-btn.on{background:#3a2a1e;border-color:#ffc46b}
+
 </style>
 </head>
 <body>
@@ -2525,6 +2564,151 @@ window.__INLINE__=true;
   else window.addEventListener('load', function () { setTimeout(paintStreet, 800); });
 
   window.CSStreet = { paint: paintStreet, isOpen: isOpen, shops: SHOPS };
+})();
+
+;
+/* كافيه الشارع — صالة الكافيه: باب وطربيزات وكراسي ومندوب بيوصل الطلبات */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.CS.state;
+
+  if (!Array.isArray(S.tables)) S.tables = [null, null, null, null];   /* كل طربيزة: اسم الزبون أو null */
+
+  var l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = 'cafe.css';
+  if (!window.__INLINE__) document.head.appendChild(l);
+
+  /* ---------- رسم الصالة ---------- */
+  function cafeHTML() {
+    var tables = S.tables.map(function (t, i) {
+      return '<div class="cf-table' + (t ? ' full' : '') + '" data-t="' + i + '" style="left:' + (10 + i * 22) + '%">' +
+        '<span class="tbl"></span>' +
+        '<span class="chair c1"></span><span class="chair c2"></span>' +
+        (t ? '<span class="guest">🧍</span><span class="cupOn">☕</span>' : '') +
+        '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="cf-room">' +
+      '<div class="cf-wall"></div>' +
+      '<div class="cf-floor"></div>' +
+      '<div class="cf-door"><span></span></div>' +
+      '<div class="cf-window"></div>' +
+      '<div class="cf-board"><b>منيو الكافيه</b><i>قهوة 10</i><i>شاي 7</i><i>كابتشينو 16</i></div>' +
+      tables +
+      '<div class="cf-waiter" id="cfWaiter"><svg viewBox="0 0 60 92" width="100%" height="100%">' +
+        '<ellipse cx="30" cy="88" rx="15" ry="4" fill="#00000022"/>' +
+        '<rect x="16" y="42" width="28" height="34" rx="11" fill="#2b3f37"/>' +
+        '<rect x="24" y="44" width="12" height="26" rx="4" fill="#f3e3c3" opacity=".9"/>' +
+        '<rect x="7" y="46" width="9" height="20" rx="4.5" fill="#e8b98c"/>' +
+        '<rect x="44" y="46" width="9" height="20" rx="4.5" fill="#e8b98c"/>' +
+        '<circle cx="30" cy="26" r="13" fill="#f0c49a"/>' +
+        '<path d="M17 22c0-9 6-13 13-13s13 4 13 13c0 0-6-5-13-5s-13 5-13 5z" fill="#2b1a10"/>' +
+        '<circle cx="25" cy="26" r="1.6" fill="#241608"/><circle cx="35" cy="26" r="1.6" fill="#241608"/>' +
+        '<path d="M26 32q4 3 8 0" stroke="#241608" stroke-width="1.4" fill="none"/>' +
+        '<rect x="6" y="38" width="48" height="4" rx="2" fill="#8d99a6"/>' +
+        '</svg><span class="tray">🥤</span></div>' +
+      '<div class="cf-queue" id="cfQueue"></div>' +
+      '<div class="cf-hint">لما تجهّز مشروب في المطبخ، المندوب بيمشي بيه للطربيزة</div>' +
+      '</div>';
+  }
+
+  function paint() {
+    var box = $('#cafeScene');
+    if (!box) return;
+    box.innerHTML = cafeHTML();
+    paintQueue();
+  }
+
+  function paintQueue() {
+    var q = $('#cfQueue');
+    if (!q) return;
+    var waiting = (S.customers || []).length;
+    var free = S.tables.filter(function (t) { return !t; }).length;
+    q.innerHTML = waiting
+      ? '<b>مستنيين: ' + waiting + '</b><span>' + (free ? 'فيه ' + free + ' طربيزة فاضية' : 'الطربيزات كلها مليانة — بيستنوا بره') + '</span>'
+      : '<b>الصالة هادية</b><span>استنى زباين تدخل</span>';
+  }
+
+  /* ---------- المندوب بيمشي بالطلب ---------- */
+  function deliver(tableIdx) {
+    var w = $('#cfWaiter');
+    if (!w) return;
+    w.classList.add('walking');
+    w.style.left = (10 + tableIdx * 22) + '%';
+    setTimeout(function () {
+      w.classList.remove('walking');
+      w.style.left = '6%';
+      CS.beep(700, 0.09, 'triangle');
+    }, 900);
+  }
+
+  window.CSOn = window.CSOn || {};
+  var prevServe = window.CSOn.serve;
+  window.CSOn.serve = function (d) {
+    /* خد أول طربيزة فاضية للزبون اللي اتخدم */
+    var idx = S.tables.indexOf(null);
+    if (idx === -1) idx = 0;
+    var c = (S.customers && S.customers[0]) || null;
+    S.tables[idx] = (c && c.name) || 'زبون';
+    CS.save();
+    deliver(idx);
+    setTimeout(function () { paint(); }, 950);
+    if (prevServe) prevServe(d);
+  };
+
+  /* الزبون يمشي بعد شوية ويسيب الطربيزة */
+  setInterval(function () {
+    if (!S.tables.some(function (t) { return t; })) return;
+    if (Math.random() < 0.34) {
+      var i = S.tables.findIndex(function (t) { return t; });
+      if (i > -1) {
+        S.tables[i] = null;
+        CS.save();
+        if ($('#cafeScene') && !$('#cafeScene').hidden) paint();
+      }
+    }
+  }, 6000);
+
+  /* ---------- المشهد ---------- */
+  var inCafe = false;
+  function setCafe(on) {
+    var box = $('#cafeScene');
+    if (!box) return;
+    inCafe = on;
+    ['#street', '#queue', '.bar', '.counter', '#kitchen'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.hidden = on ? true : (sel === '#kitchen' ? true : false);
+    });
+    box.hidden = !on;
+    if (on) { paint(); }
+    var b = $('#cafeBtn');
+    if (b) b.classList.toggle('on', on);
+    CS.beep(on ? 620 : 480, 0.09, 'sine');
+  }
+
+  function buildScene() {
+    if ($('#cafeScene')) return;
+    var s = document.createElement('section');
+    s.className = 'cafeScene'; s.id = 'cafeScene'; s.hidden = true;
+    var app = document.querySelector('.app');
+    var street = $('#street');
+    if (street && street.parentNode) street.parentNode.insertBefore(s, street.nextSibling);
+    else app.appendChild(s);
+
+    var btn = document.createElement('button');
+    btn.id = 'cafeBtn'; btn.className = 'nav-btn';
+    btn.innerHTML = '<span>🪑</span>الصالة';
+    var foot = document.querySelector('.foot');
+    if (foot) foot.insertBefore(btn, foot.children[1] || null);
+    btn.addEventListener('click', function () { setCafe(!inCafe); });
+  }
+
+  if (document.readyState === 'complete') setTimeout(buildScene, 900);
+  else window.addEventListener('load', function () { setTimeout(buildScene, 900); });
+
+  window.CSCafe = { paint: paint, open: function () { setCafe(true); } };
 })();
 
 </script>
