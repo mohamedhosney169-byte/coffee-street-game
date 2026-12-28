@@ -365,6 +365,48 @@ body{
 .btn.danger{background:#5a2a2a;border-color:#ff6b6b55;color:#ffd0d0;width:100%;margin-top:4px}
 .daybar .who{display:flex;align-items:center;gap:4px}
 
+/* الشقة والمهمة */
+.flat{position:relative;height:210px;border-radius:14px;border:1px solid #4a3427;overflow:hidden;
+  background:linear-gradient(#2b2018 0 62%,#3d2a1b 62%,#241a12 100%)}
+.fl-wall{position:absolute;inset:0 0 38% 0;background:
+  repeating-linear-gradient(90deg,#4a3524 0 22px,#513a27 22px 24px),
+  repeating-linear-gradient(0deg,transparent 0 18px,#00000014 18px 20px)}
+.fl-window{position:absolute;top:14px;inset-inline-start:14px;width:64px;height:52px;border-radius:5px;
+  background:linear-gradient(#8ec5e8,#dff0f7 60%,#9fc27f 60%,#7ea363);border:4px solid #6b4423}
+.fl-floor{position:absolute;inset:62% 0 0 0;background:
+  repeating-linear-gradient(0deg,#3a2a1c 0 12px,#33251a 12px 14px),
+  repeating-linear-gradient(90deg,transparent 0 38px,#00000022 38px 40px)}
+.fl-bed{position:absolute;bottom:22%;inset-inline-end:8%;width:96px;height:52px;border-radius:8px;
+  background:#5a3b2a;border:2px solid #6b4423;box-shadow:inset 0 -6px 0 #00000033}
+.fl-bed span{position:absolute;inset:6px 6px auto 6px;height:16px;border-radius:6px;background:#c9b39a;
+  transform:rotate(-6deg);transform-origin:left center;transition:transform .3s}
+.fl-bed.made span{transform:rotate(0);background:#e8dcc9}
+.fl-bed.made{border-color:#57d68b}
+.fl-sink{position:absolute;bottom:24%;inset-inline-start:10%;width:64px;height:38px;border-radius:6px;
+  background:#8d99a6;border:2px solid #4b5560}
+.fl-sink .plates{position:absolute;bottom:6px;left:8px;width:44px;height:22px;border-radius:50% 50% 40% 40%;
+  background:repeating-linear-gradient(90deg,#fff8ec 0 8px,#d8c6ad 8px 10px)}
+.fl-sink .plates.gone{display:none}
+.fl-clothes{position:absolute;bottom:12%;inset-inline-start:58%;width:44px;height:26px;border-radius:12px 10px 8px 8px;
+  background:linear-gradient(#b3565b,#8a3f44);box-shadow:6px 4px 0 -2px #5b7fb3}
+.fl-clothes.gone{display:none}
+.fl-trash{position:absolute;bottom:14%;inset-inline-end:46%;width:34px;height:30px;display:grid;place-items:center;
+  font-size:20px;transition:transform .2s}
+.fl-trash b{font-size:20px}
+.fl-trash i{position:absolute;top:-6px;inset-inline-end:-6px;background:#ff6b6b;color:#fff;font-style:normal;
+  font-size:9px;font-weight:800;border-radius:99px;padding:0 5px}
+.fl-trash.gone{transform:scale(.4);opacity:0}
+.fl-tip{position:absolute;bottom:4px;inset-inline:0;text-align:center;font-size:9px;color:#c3a891}
+.cleanbar{position:relative;height:26px;margin:10px 0 12px;border-radius:99px;background:#00000055;border:1px solid #4a3427;
+  overflow:hidden;margin:8px 0}
+.cleanbar i{position:absolute;inset-block:0;inset-inline-start:0;background:linear-gradient(90deg,#57d68b,#8ff0b5)}
+.cleanbar span{position:relative;display:grid;place-items:center;height:100%;font-size:11px;font-weight:800;color:#0e2417}
+.taskChip{background:#3a2a1e;border:1px solid #6b4423;color:#ffd08a;border-radius:999px;padding:3px 9px;
+  font-family:inherit;font-size:10px;font-weight:800;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskChip b{color:#fff;margin-inline-start:3px}
+.taskChip.done{background:#2f6b48;border-color:#57d68b;color:#d8ffe9}
+.taskBig{font-size:16px;font-weight:800;color:#ffc46b}
+
 </style>
 </head>
 <body>
@@ -589,6 +631,7 @@ body{
 
 <div class="toast" id="toast" hidden></div>
 <script>
+window.__INLINE__=true;
 /* كافيه الشارع — منطق اللعبة (JS خالص، من غير أي مكتبات) */
 (function () {
   'use strict';
@@ -1565,7 +1608,9 @@ body{
     closed = false;
     paintBar();
     CS.save();
+    if (window.CSSleep) window.CSSleep();
     CS.toast('☀️ يوم ' + S.day + ' بدأ — الكافيه فتح');
+    if (window.CSTasks) CSTasks.check();
     CS.beep(880, 0.18, 'sine');
   }
 
@@ -1638,6 +1683,198 @@ body{
 })();
 
 ;
+/* كافيه الشارع — الشقة (تنضيف) + المهمة (توجيه خطوة بخطوة) + الطاقة */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.CS.state;
+
+  if (!S.home) S.home = { trash: 3, dishes: 1, clothes: 1, bed: 0 };
+  if (typeof S.energy !== 'number') S.energy = 60;
+  if (typeof S.taskIdx !== 'number') S.taskIdx = 0;
+
+  if (!window.__INLINE__) {
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'home.css';
+    document.head.appendChild(l);
+  }
+
+  function cleanPct() {
+    var h = S.home;
+    var done = (3 - h.trash) + (1 - h.dishes) + (1 - h.clothes) + h.bed;
+    return Math.round((done / 6) * 100);
+  }
+
+  /* ================= الشقة ================= */
+  function flatHTML() {
+    var h = S.home;
+    return '' +
+      '<div class="flat" id="flatRoom">' +
+      '<div class="fl-wall"></div>' +
+      '<div class="fl-window"></div>' +
+      '<div class="fl-floor"></div>' +
+      /* السرير */
+      '<div class="fl-bed' + (h.bed ? ' made' : '') + '" data-act="bed"><span></span></div>' +
+      /* الحوض */
+      '<div class="fl-sink" data-act="dishes"><span class="plates' + (h.dishes ? ' gone' : '') + '"></span></div>' +
+      /* الهدوم */
+      '<div class="fl-clothes' + (h.clothes ? ' gone' : '') + '" data-act="clothes"></div>' +
+      /* الزبالة */
+      (h.trash > 0 ? '<div class="fl-trash" data-act="trash"><b>🗑️</b><i>' + h.trash + '</i></div>' : '') +
+      '<div class="fl-tip">دوس على أي حاجة وسخة تنضّفها</div>' +
+      '</div>';
+  }
+
+  function paintFlat() {
+    var box = $('#houseView');
+    if (!box) return;
+    var pct = cleanPct();
+    box.innerHTML = flatHTML() +
+      '<div class="cleanbar"><i style="width:' + pct + '%"></i><span>نضافة الشقة ' + pct + '%</span></div>' +
+      '<div class="rowline"><span>⚡ طاقتك</span><b>' + Math.round(S.energy) + '/100</b></div>' +
+      '<p class="hint">كل ما تنضّف الشقة أكتر، كل ما تنام أحسن وتصحى بطاقة أعلى — والطاقة بتزوّد البقشيش.</p>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-act]'), function (el) {
+      el.addEventListener('click', function () { clean(el.getAttribute('data-act'), el); });
+    });
+  }
+
+  function clean(act, el) {
+    var h = S.home, changed = false;
+    if (act === 'trash' && h.trash > 0) { h.trash--; changed = true; }
+    if (act === 'dishes' && !h.dishes) { h.dishes = 1; changed = true; }
+    if (act === 'clothes' && !h.clothes) { h.clothes = 1; changed = true; }
+    if (act === 'bed' && !h.bed) { h.bed = 1; changed = true; }
+    if (!changed) { CS.toast('ده نضيف خلاص'); return; }
+    CS.beep(620 + Math.random() * 200, 0.08, 'triangle');
+    if (el) { el.classList.add('gone'); }
+    CS.save();
+    setTimeout(paintFlat, 220);
+    if (cleanPct() === 100) { CS.toast('👏 الشقة بقت نضيفة — نومك هيريّحك أكتر'); CS.beep(980, 0.16, 'sine'); }
+    if (window.CSTasks) CSTasks.check();
+  }
+
+  function openFlat() {
+    var m = $('#houseModal');
+    if (!m) return;
+    var h2 = m.querySelector('h2'); if (h2) h2.textContent = '🏠 شقتك';
+    var hint = m.querySelector('.hint'); if (hint) hint.textContent = 'نضّف الشقة حاجة حاجة — النضافة بتخلي نومك يريّحك أكتر.';
+    paintFlat();
+    m.hidden = false;
+  }
+  var hb = $('#houseBtn');
+  if (hb) hb.addEventListener('click', openFlat);
+  var ch = $('#closeHouse');
+  if (ch) ch.addEventListener('click', function () { $('#houseModal').hidden = true; });
+
+  /* النوم: الطاقة بتتحسب من نضافة الشقة */
+  var dayHook = window.CSOn || {};
+  window.CSOn = dayHook;
+  var oldServe = dayHook.serve;
+  dayHook.serve = function (d) {
+    /* الطاقة بتزوّد البقشيش: نضيف ال bonus هنا كفلوس إضافية صغيرة */
+    if (S.energy >= 80 && d && d.total) { S.coins += Math.round(d.total * 0.1); CS.paintHud(); }
+    if (oldServe) oldServe(d);
+    if (window.CSTasks) CSTasks.check();
+  };
+  var oldLevel = dayHook.level;
+  dayHook.level = function (d) { if (oldLevel) oldLevel(d); if (window.CSTasks) CSTasks.check(); };
+
+  window.CSSleep = function () {
+    var pct = cleanPct();
+    S.energy = Math.min(100, 45 + Math.round(pct * 0.55));
+    S.home = { trash: 3, dishes: 1, clothes: 1, bed: 0 };   /* الفوضى بترجع كل يوم */
+    CS.save();
+    paintFlat();
+  };
+
+  /* ================= المهمة (توجيه) ================= */
+  var STEPS = [
+    { id: 'clean', t: 'نضّف شقتك كلها', hint: 'دوس على الزبالة والمواعين والهدوم والسرير في شقتك.', goal: 100, val: function () { return cleanPct(); }, go: openFlat, goTxt: 'روح للشقة' },
+    { id: 'serve3', t: 'اخدم 3 زباين في الكافيه', hint: 'من زر «المطبخ»: حضّر المشروب اللي الزبون طلبه وقدّمه.', goal: 3, val: function () { return S.served; }, go: function () { if ($('#sceneBtn')) $('#sceneBtn').click(); }, goTxt: 'روح للمطبخ' },
+    { id: 'upgrade', t: 'اشتري أول تطوير للكافيه', hint: 'من زر «تطويرات» اشتري ماكينة أو كرسي.', goal: 1, val: function () { return Object.keys(S.up || {}).length; }, go: function () { if ($('#upgradeBtn')) $('#upgradeBtn').click(); }, goTxt: 'افتح التطويرات' },
+    { id: 'day2', t: 'خلّص يوم كامل في الكافيه', hint: 'الكافيه بيقفل 10 بالليل، وبعدها تركب العربية وتنام.', goal: 2, val: function () { return S.day; }, go: null, goTxt: '' },
+    { id: 'coins', t: 'اوصل 150 عملة', hint: 'البقشيش بيزيد لو قدّمت بسرعة.', goal: 150, val: function () { return S.coins; }, go: null, goTxt: '' },
+    { id: 'clean2', t: 'نم في شقة نضيفة 100%', hint: 'نضّف كل حاجة قبل ما تنام عشان تصحى بطاقة عالية.', goal: 100, val: function () { return cleanPct(); }, go: openFlat, goTxt: 'روح للشقة' }
+  ];
+
+  function curStep() { return STEPS[Math.min(S.taskIdx, STEPS.length - 1)]; }
+  function stepDone(s) { return s.val() >= s.goal; }
+
+  function paintTaskChip() {
+    var chip = $('#taskChip');
+    if (!chip) return;
+    var s = curStep();
+    var done = stepDone(s);
+    chip.innerHTML = '🎯 ' + (done ? 'خلّصت: ' + s.t : s.t) + ' <b>' + Math.min(s.val(), s.goal) + '/' + s.goal + '</b>';
+    chip.classList.toggle('done', done);
+  }
+
+  function advance() {
+    var s = curStep();
+    if (!stepDone(s)) return;
+    if (S.taskIdx < STEPS.length - 1) {
+      S.taskIdx++;
+      CS.save();
+      CS.toast('✅ مهمة خلصت — الجاية: ' + curStep().t);
+      CS.beep(920, 0.14, 'sine');
+      S.points += 25; S.coins += 30;
+      CS.paintHud(); CS.save();
+      paintTaskChip();
+      if ($('#taskModal') && !$('#taskModal').hidden) paintTaskSheet();
+    }
+  }
+
+  function paintTaskSheet() {
+    var s = curStep();
+    $('#taskBody').innerHTML =
+      '<div class="taskBig">' + s.t + '</div>' +
+      '<div class="pbar" style="margin:8px 0"><i style="width:' + Math.round(Math.min(1, s.val() / s.goal) * 100) + '%"></i></div>' +
+      '<div class="rowline"><span>التقدم</span><b>' + Math.min(s.val(), s.goal) + ' / ' + s.goal + '</b></div>' +
+      '<p class="hint">' + s.hint + '</p>' +
+      (s.go && s.goTxt ? '<button class="btn primary" id="taskGo">' + s.goTxt + '</button>' : '');
+    var g = $('#taskGo');
+    if (g) g.addEventListener('click', function () { $('#taskModal').hidden = true; s.go(); });
+  }
+
+  function ensureTaskModal() {
+    var m = $('#taskModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = 'taskModal'; m.hidden = true;
+    m.innerHTML = '<div class="sheet"><h2>🎯 مهمتك دلوقتي</h2><div id="taskBody"></div>' +
+      '<button class="btn ghost" id="taskClose">قفل</button></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.hidden = true; });
+    $('#taskClose').addEventListener('click', function () { m.hidden = true; });
+    return m;
+  }
+
+  function openTasks() {
+    var m = ensureTaskModal();
+    paintTaskSheet();
+    m.hidden = false;
+  }
+
+  window.CSTasks = { check: function () { advance(); paintTaskChip(); } };
+
+  /* زر المهمة في شريط اليوم */
+  function addChip() {
+    var bar = document.querySelector('.daybar');
+    if (bar && !$('#taskChip')) {
+      var b = document.createElement('button');
+      b.id = 'taskChip'; b.className = 'taskChip';
+      b.addEventListener('click', openTasks);
+      bar.appendChild(b);
+    }
+    paintTaskChip();
+  }
+
+  setInterval(function () { advance(); paintTaskChip(); }, 1000);
+  if (document.readyState === 'complete') setTimeout(addChip, 600);
+  else window.addEventListener('load', function () { setTimeout(addChip, 600); });
+})();
+
+;
 /* كافيه الشارع — شاشة البداية + الإعدادات */
 (function () {
   'use strict';
@@ -1645,9 +1882,11 @@ body{
   var S = window.CS.state;
 
   /* ملف الستايل بتاع الشاشات الجديدة */
-  var l = document.createElement('link');
-  l.rel = 'stylesheet'; l.href = 'ui.css';
-  document.head.appendChild(l);
+  if (!window.__INLINE__) {
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'ui.css';
+    document.head.appendChild(l);
+  }
 
   /* ---------- شخصيات البداية (مرسومة) ---------- */
   function boySVG() {
