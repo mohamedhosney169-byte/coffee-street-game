@@ -1,0 +1,36 @@
+/* شاشة البداية والإعدادات */
+.startScreen{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;
+  background:radial-gradient(120% 80% at 50% 0%,#3a2a1e,#150f0b 70%);animation:sfade .3s ease-out}
+.startScreen.out{animation:sout .3s forwards}
+@keyframes sfade{from{opacity:0}to{opacity:1}}
+@keyframes sout{to{opacity:0;transform:scale(1.02)}}
+.startCard{width:100%;max-width:380px;background:#241a14;border:1px solid #4a3427;border-radius:20px;
+  padding:16px;box-shadow:0 20px 50px #0008;text-align:center}
+.startCard h1{margin:2px 0 4px;font-size:22px;color:#ffc46b;letter-spacing:.5px}
+.ssub{margin:0 0 12px;font-size:12px;color:#c3a891;line-height:1.6}
+.chars{display:flex;gap:10px;margin-bottom:12px}
+.charCard{flex:1;background:#2e2118;border:2px solid #4a3427;border-radius:16px;padding:8px 6px 6px;
+  color:#fdf2e3;font-family:inherit;font-weight:800;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.charCard .charArt{height:132px;width:100%;display:grid;place-items:center}
+.charCard.on{border-color:#ffc46b;background:#3a2a1e;box-shadow:0 0 0 3px #ffc46b22 inset}
+.field{display:flex;flex-direction:column;gap:5px;text-align:start;margin-bottom:12px}
+.field span{font-size:11px;color:#c3a891;font-weight:700}
+.field input{background:#1b1410;border:1px solid #4a3427;border-radius:12px;color:#fdf2e3;
+  font-family:inherit;font-size:15px;padding:11px 12px;text-align:start}
+.field input:focus{outline:none;border-color:#ffc46b}
+.startGo{width:100%;padding:13px;font-size:15px}
+.btn.primary[disabled]{background:#3a2d22;color:#8a735f;border-color:#4a3427}
+.snote{font-size:10px;color:#8a735f;margin:10px 0 0}
+
+/* الإعدادات */
+.setRow{display:flex;align-items:center;gap:10px;background:#2e2118;border:1px solid #4a3427;
+  border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.setRow label{font-size:12px;font-weight:700;min-width:64px}
+.setRow input[type=range]{flex:1;accent-color:#f0a13c;height:22px}
+.tog{width:52px;height:30px;border-radius:999px;border:1px solid #4a3427;background:#3a2d22;font-size:14px}
+.segs{display:flex;gap:6px;margin-inline-start:auto}
+.segs button{background:#3a2d22;border:1px solid #4a3427;color:#fdf2e3;border-radius:9px;
+  font-family:inherit;font-size:11px;font-weight:700;padding:6px 10px}
+.segs button.on{background:#f0a13c;color:#241100;border-color:#ffd08a}
+.btn.danger{background:#5a2a2a;border-color:#ff6b6b55;color:#ffd0d0;width:100%;margin-top:4px}
+.daybar .who{display:flex;align-items:center;gap:4px}
