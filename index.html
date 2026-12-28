@@ -149,7 +149,7 @@ body{
 
 /* ---------- توست ---------- */
 /* toast فوق الشارع عشان ما يغطّيش الأزرار */
-.toast{position:fixed;top:98px;pointer-events:none;left:50%;transform:translateX(-50%);background:#000000dd;color:var(--gold);
+.toast{position:fixed;top:auto;bottom:168px;pointer-events:none;left:50%;transform:translateX(-50%);background:#000000dd;color:var(--gold);
   border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;z-index:30;
   white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast[hidden]{display:none}
@@ -328,6 +328,9 @@ body{
   background:#3b2a1c;border:2px solid #6b4423;display:grid;place-items:center;box-shadow:0 3px 8px #0004}
 .k-poster b{font-size:7px;color:#ffd08a;font-weight:800;text-align:center;line-height:1.3;padding:2px}
 
+.daybar::-webkit-scrollbar{display:none}
+.daybar span{white-space:nowrap}
+
 /* شاشة البداية والإعدادات */
 .startScreen{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;
   background:radial-gradient(120% 80% at 50% 0%,#3a2a1e,#150f0b 70%);animation:sfade .3s ease-out}
@@ -424,6 +427,69 @@ body{
 .verdict{border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;margin-bottom:10px}
 .verdict.ok{background:#2f6b48;color:#d8ffe9}
 .verdict.bad{background:#5a2a2a;color:#ffd0d0}
+
+/* الشارع المرسوم */
+.street{padding:0!important;background:#2b2018}
+.street.night{filter:saturate(.9) brightness(.82)}
+.sk-sky{position:absolute;inset:0 0 42% 0;background:linear-gradient(#8fc7e8,#cfe6f2 70%,#e8dcc9)}
+.street.night .sk-sky{background:linear-gradient(#0f1a2e,#1d2a44 70%,#2a2233)}
+.sk-sun{position:absolute;top:8%;inset-inline-start:12%;width:22px;height:22px;border-radius:50%;
+  background:#ffd98a;box-shadow:0 0 22px 8px #ffd98a55}
+.street.night .sk-sun{background:#eef3ff;box-shadow:0 0 16px 4px #eef3ff44}
+.sk-buildings{position:absolute;inset:22% 0 46% 0;display:flex;align-items:flex-end;justify-content:space-around;padding-inline:6px}
+.sk-bld{width:15%;border-radius:3px 3px 0 0;background:#4a3a2c;border:1px solid #00000044;
+  background-image:repeating-linear-gradient(#ffd08a22 0 4px,transparent 4px 10px)}
+.street.night .sk-bld{background-color:#2f2620;background-image:repeating-linear-gradient(#ffd08a55 0 4px,transparent 4px 10px)}
+.sk-bld.b1{height:44%}.sk-bld.b2{height:62%}.sk-bld.b3{height:36%}.sk-bld.b4{height:70%}.sk-bld.b5{height:50%}
+.sk-shops{position:absolute;inset-inline:4px;bottom:42%;height:34%;display:flex;gap:4px;z-index:3}
+.sk-shop{position:relative;flex:1;background:transparent;border:none;padding:0;font-family:inherit;cursor:pointer}
+.sk-shop .ssign{position:absolute;top:0;inset-inline:0;font-size:7px;font-weight:800;color:#fff2d8;
+  background:#7b3f1d;border:1px solid #00000055;border-radius:5px 5px 0 0;padding:1px 2px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-shop .sfront{position:absolute;top:11px;inset-inline:0;bottom:0;background:linear-gradient(#ffe0a8,#c9873f);
+  border:1px solid #5a3517;display:grid;place-items:center}
+.sk-shop .sfront i{font-size:16px;font-style:normal}
+.street.night .sk-shop .sfront{background:linear-gradient(#6b4a24,#3a2716)}
+.sk-shop .shutter{position:absolute;top:11px;inset-inline:0;bottom:0;display:none;
+  background:repeating-linear-gradient(0deg,#8d99a6 0 4px,#6b7683 4px 6px);border:1px solid #3d4650}
+.sk-shop.shut .shutter{display:block}
+.sk-shop .shours{position:absolute;bottom:-9px;inset-inline:0;font-size:6px;color:#e0cbb0;text-align:center}
+.sk-pave{position:absolute;inset-inline:0;bottom:30%;height:12%;background:#b9b2a6;
+  border-top:2px solid #d8d2c6;z-index:4}
+.sk-pave i{position:absolute;top:40%;height:2px;width:22%;background:#9c958a;border-radius:2px}
+.sk-pave i:nth-child(1){inset-inline-start:6%}
+.sk-pave i:nth-child(2){inset-inline-start:38%}
+.sk-pave i:nth-child(3){inset-inline-start:70%}
+.sk-road{position:absolute;inset-inline:0;bottom:0;height:30%;background:linear-gradient(#3a3a3e,#2b2b2f);
+  border-top:3px solid #6b7683;z-index:3}
+.sk-road .sk-line{position:absolute;top:48%;inset-inline:0;height:3px;
+  background:repeating-linear-gradient(90deg,#e9d6b8 0 16px,transparent 16px 32px);opacity:.7}
+.sk-road .sk-cross{position:absolute;top:8%;bottom:8%;inset-inline-start:8%;width:16%;
+  background:repeating-linear-gradient(90deg,#e9d6b8 0 5px,transparent 5px 10px);opacity:.8}
+.sk-lamp{position:absolute;bottom:26%;width:3px;height:26%;background:#2b2018;z-index:5}
+.sk-lamp::after{content:"";position:absolute;top:-5px;left:-6px;width:15px;height:9px;border-radius:50% 50% 40% 40%;
+  background:#cfd6de}
+.street.night .sk-lamp::after{background:#ffe9a8;box-shadow:0 0 16px 6px #ffd98a44}
+.sk-lamp.l1{inset-inline-start:10%}.sk-lamp.l2{inset-inline-end:10%}
+.sk-signal{position:absolute;bottom:30%;inset-inline-start:30%;width:9px;height:26px;border-radius:3px;
+  background:#2b2b2f;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:1px 0}
+.sk-signal span{width:5px;height:5px;border-radius:50%;background:#4a4a4a}
+.sk-signal .g{background:#57d68b;box-shadow:0 0 6px #57d68b}
+.sk-signal .r{background:#5a2a2a}
+.sk-cars{position:absolute;bottom:2%;inset-inline:0;height:16%;z-index:7;pointer-events:none}
+.sk-car{position:absolute;font-size:16px;animation:drive2 linear infinite}
+.sk-car.c1{bottom:40%;animation-duration:9s;animation-delay:-2s}
+.sk-car.c2{bottom:2%;animation-duration:13s;animation-delay:-6s}
+@keyframes drive2{0%{transform:translateX(-40px)}100%{transform:translateX(420px)}}
+.sk-parked{position:absolute;bottom:31%;inset-inline-end:6%;font-size:16px;z-index:6}
+.sk-people{position:absolute;bottom:30.5%;inset-inline:0;height:12%;z-index:6;pointer-events:none}
+.sk-people i{position:absolute;font-size:13px;font-style:normal;animation:walk2 linear infinite}
+.sk-people i:nth-child(1){left:8%;animation-duration:11s}
+.sk-people i:nth-child(2){left:34%;animation-duration:15s;animation-delay:-4s}
+.sk-people i:nth-child(3){left:58%;animation-duration:13s;animation-delay:-8s}
+.sk-people i:nth-child(4){left:78%;animation-duration:17s;animation-delay:-2s}
+@keyframes walk2{0%{transform:translateX(0) scaleX(1)}49.9%{transform:translateX(-70px) scaleX(1)}
+  50%{transform:translateX(-70px) scaleX(-1)}100%{transform:translateX(0) scaleX(-1)}}
 
 </style>
 </head>
@@ -2366,6 +2432,99 @@ window.__INLINE__=true;
   setInterval(function () { if (document.querySelector('#sceneBtn')) paintHud(); }, 2000);
 
   window.CSCareer = { review: review, fire: fire, isFired: isFired };
+})();
+
+;
+/* كافيه الشارع — الشارع: رصيف وطريق وإشارة ونور وعربيات ومحلات بمواعيد */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.CS.state;
+
+  var SHOPS = [
+    { id: 'cafe', name: 'كافيه الشارع', open: 8, close: 22, ic: '☕' },
+    { id: 'clothes', name: 'محل هدوم', open: 10, close: 21, ic: '👕' },
+    { id: 'grocery', name: 'بقالة الحاج سيد', open: 7, close: 23, ic: '🥫' }
+  ];
+
+  function hourNow() { return (S.dayMin || 480) / 60; }
+  function isOpen(s) { var h = hourNow(); return h >= s.open && h < s.close; }
+  function isNight() { var h = hourNow(); return h < 6.5 || h >= 19; }
+
+  function paintStreet() {
+    var st = $('#street');
+    if (!st) return;
+    var night = isNight();
+    st.classList.toggle('night', night);
+    st.innerHTML =
+      '<div class="sk-sky"></div>' +
+      '<div class="sk-sun"></div>' +
+      '<div class="sk-buildings">' +
+        '<div class="sk-bld b1"></div><div class="sk-bld b2"></div><div class="sk-bld b3"></div>' +
+        '<div class="sk-bld b4"></div><div class="sk-bld b5"></div>' +
+      '</div>' +
+      '<div class="sk-shops">' +
+        SHOPS.map(function (s) {
+          var open = isOpen(s);
+          return '<button class="sk-shop' + (open ? '' : ' shut') + '" data-shop="' + s.id + '">' +
+            '<span class="ssign">' + s.name + '</span>' +
+            '<span class="sfront"><i>' + s.ic + '</i></span>' +
+            '<span class="shutter"></span>' +
+            '<span class="shours">' + s.open + ':00–' + s.close + ':00</span>' +
+            '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="sk-pave"><i></i><i></i><i></i></div>' +
+      '<div class="sk-road"><div class="sk-line"></div><div class="sk-cross"></div></div>' +
+      '<div class="sk-lamp l1"></div><div class="sk-lamp l2"></div>' +
+      '<div class="sk-signal"><span class="r"></span><span class="y"></span><span class="g"></span></div>' +
+      '<div class="sk-cars">' +
+        '<div class="sk-car c1">🚗</div><div class="sk-car c2">🚙</div>' +
+      '</div>' +
+      '<div class="sk-parked">🚕</div>' +
+      '<div class="sk-people"><i>🚶</i><i>🚶‍♀️</i><i>🧍</i><i>🚶‍♂️</i></div>';
+
+    Array.prototype.forEach.call(st.querySelectorAll('[data-shop]'), function (b) {
+      b.addEventListener('click', function () { shopTap(b.getAttribute('data-shop')); });
+    });
+  }
+
+  function shopTap(id) {
+    var s = null;
+    SHOPS.forEach(function (x) { if (x.id === id) s = x; });
+    if (!s) return;
+    if (isOpen(s)) {
+      CS.toast(s.name + ' فاتح — تقدر تدخل');
+      if (s.id === 'clothes' && window.CSClothes) window.CSClothes.open();
+      if (s.id === 'cafe') { if ($('#sceneBtn')) $('#sceneBtn').click(); }
+    } else {
+      CS.toast('🔒 ' + s.name + ' مقفول — بيفتح ' + s.open + ':00');
+      CS.beep(200, 0.14, 'sawtooth');
+    }
+  }
+
+  /* صوت الشارع: عربيات وناس (متولّد) */
+  var ambT = null;
+  function ambience() {
+    if (!S.sound || !window.CSAudio) return;
+    if (Math.random() < 0.5) {
+      /* زمور */
+      if (window.CSAmb) CSAmb('horn');
+    }
+  }
+
+  /* تحديث الشارع كل دقيقة لعب */
+  var lastKey = '';
+  setInterval(function () {
+    if (!$('#street') || $('#street').hidden) return;
+    var key = (isNight() ? 'n' : 'd') + SHOPS.map(function (s) { return isOpen(s) ? 1 : 0; }).join('');
+    if (key !== lastKey) { lastKey = key; paintStreet(); }
+  }, 3000);
+
+  if (document.readyState === 'complete') setTimeout(paintStreet, 800);
+  else window.addEventListener('load', function () { setTimeout(paintStreet, 800); });
+
+  window.CSStreet = { paint: paintStreet, isOpen: isOpen, shops: SHOPS };
 })();
 
 </script>
