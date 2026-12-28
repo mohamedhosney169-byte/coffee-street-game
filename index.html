@@ -407,6 +407,24 @@ body{
 .taskChip.done{background:#2f6b48;border-color:#57d68b;color:#d8ffe9}
 .taskBig{font-size:16px;font-weight:800;color:#ffc46b}
 
+/* كاش/ملف/رتبة */
+.hudchip{background:#00000044;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;color:#e0cbb0}
+.hudchip b{color:var(--gold)}
+.hudchip.bad{border-color:#ff6b6b66;color:#ffd0d0}
+.hudchip.bad b{color:#ff8a8a}
+.hudchip.rank{background:#3a2a1e;border-color:#6b4423;color:#ffd08a}
+.nav-btn.locked{opacity:.85;background:#5a2a2a;border-color:#ff6b6b55;color:#ffd0d0}
+.cv{background:#2e2118;border:1px solid #4a3427;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.cvline{font-size:11px;color:#e8d3b6;line-height:1.9;border-bottom:1px dashed #4a342733}
+.cvline:last-child{border:none}
+.cvh{font-size:13px;margin:6px 0 8px;color:#ffc46b}
+.mini{font-size:9px;color:#8a735f;font-weight:400}
+.cvread{background:#1b1410;border:1px solid #4a3427;border-radius:10px;padding:9px 10px;font-size:11px;
+  color:#e8d3b6;line-height:1.7;margin-bottom:8px}
+.verdict{border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;margin-bottom:10px}
+.verdict.ok{background:#2f6b48;color:#d8ffe9}
+.verdict.bad{background:#5a2a2a;color:#ffd0d0}
+
 </style>
 </head>
 <body>
@@ -2081,6 +2099,273 @@ window.__INLINE__=true;
   else window.addEventListener('load', function () { setTimeout(boot, 250); });
 
   window.CSOpenSettings = openSettings;
+})();
+
+;
+/* كافيه الشارع — الفلوس والطرد والملف والترقيات */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.CS.state;
+
+  if (typeof S.cafeCash !== 'number') S.cafeCash = 150;
+  if (typeof S.rank !== 'number') S.rank = 0;
+  if (typeof S.rankDays !== 'number') S.rankDays = 0;
+  if (typeof S.score !== 'number') S.score = 70;
+  if (!Array.isArray(S.record)) S.record = [];
+  if (typeof S.firedUntil !== 'number') S.firedUntil = 0;
+  if (typeof S.workedDays !== 'number') S.workedDays = 0;
+  if (typeof S.drinksOk !== 'number') S.drinksOk = 0;
+  if (typeof S.jobApplies !== 'number') S.jobApplies = 0;
+
+  var RANKS = [
+    { name: 'باريستا', need: 5, pass: 60, pay: 1 },
+    { name: 'مسؤول وردية', need: 7, pass: 70, pay: 1.25 },
+    { name: 'مساعد مدير', need: 10, pass: 80, pay: 1.5 },
+    { name: 'مدير الكافيه', need: 0, pass: 101, pay: 1.8 }
+  ];
+
+  function rank() { return RANKS[Math.min(S.rank, RANKS.length - 1)]; }
+  function isFired() { return S.firedUntil > S.day; }
+  function firedLeft() { return Math.max(0, S.firedUntil - S.day + 1); }
+
+  /* ============ تأثير على اللعب ============ */
+  window.CSOn = window.CSOn || {};
+  var prevServe = window.CSOn.serve;
+  window.CSOn.serve = function (d) {
+    S.drinksOk += 1;
+    S.score = Math.min(100, S.score + 2);
+    S.cafeCash += Math.round((d && d.total ? d.total : 10) * 0.4 * rank().pay);
+    if (prevServe) prevServe(d);
+    paintHud();
+  };
+  var prevWalk = window.CSOn.walkout;
+  window.CSOn.walkout = function (d) {
+    S.cafeCash -= 25;          /* خصم على كل زبون يمشي */
+    S.score = Math.max(0, S.score - 6);
+    if (S.cafeCash <= 0) { S.cafeCash = 0; fire(); }
+    if (prevWalk) prevWalk(d);
+    paintHud();
+  };
+
+  function fire() {
+    if (isFired()) return;
+    S.firedUntil = S.day + 3;
+    CS.save(); paintHud();
+    var m = $('#firedModal');
+    if (m) {
+      $('#firedBody').innerHTML =
+        '<div class="taskBig">المدير طردك 3 أيام 😤</div>' +
+        '<p class="hint">الكاش خلص لأن زباين مشيوا مستنيين. الكافيه مقفول عليك ' + firedLeft() + ' أيام.</p>' +
+        '<div class="rowline"><span>أيام الطرد الباقية</span><b>' + firedLeft() + '</b></div>' +
+        '<p class="hint">تقدر تشتغل شغل حلال (توصيل/وردية في محل) بفلوس قليلة ومفيش مشاكل، أو تسرق بفلوس أسرع بس ممكن البوليس يمسكك وتتسجل قضية في ملفك.</p>' +
+        '<button class="btn primary" id="goWork">🚚 شغل حلال</button>' +
+        '<button class="btn danger" id="goSteal">🥷 سرقة</button>';
+      m.hidden = false;
+      $('#goWork').addEventListener('click', function () { m.hidden = true; legalWork(); });
+      $('#goSteal').addEventListener('click', function () { m.hidden = true; steal(); });
+    }
+    CS.toast('😤 المدير طردك 3 أيام — الكاش خلص');
+  }
+
+  function legalWork() {
+    var pay = 20 + Math.floor(Math.random() * 16);
+    S.coins += pay; S.cafeCash += 40;
+    S.points += 5;
+    CS.save(); CS.paintHud(); paintHud();
+    CS.toast('🚚 وردية توصيل خلصت: +' + pay + ' 🪙');
+    CS.beep(760, 0.12, 'sine');
+  }
+
+  function steal() {
+    var caught = Math.random() < 0.35;
+    if (caught) {
+      S.record.push({ day: S.day, type: 'سرقة', note: 'اتمسك متلبس' });
+      S.coins = Math.max(0, S.coins - 30);
+      CS.save(); CS.paintHud(); paintHud();
+      CS.toast('🚔 البوليس مسكك — اتسجلت قضية في ملفك');
+      CS.beep(180, 0.25, 'sawtooth');
+    } else {
+      var take = 60 + Math.floor(Math.random() * 70);
+      S.coins += take; S.cafeCash += 60;
+      CS.save(); CS.paintHud(); paintHud();
+      CS.toast('💰 ' + take + ' 🪙 من غير ما حد يشوفك');
+      CS.beep(980, 0.12, 'sine');
+    }
+  }
+
+  /* ============ الهيدر: كاش + سجل ============ */
+  function paintHud() {
+    var c = $('#cashChip');
+    if (c) c.innerHTML = '💵 كاش الكافيه <b>' + Math.max(0, Math.round(S.cafeCash)) + '</b>';
+    var r = $('#recordChip');
+    if (r) {
+      r.innerHTML = '📁 قضايا <b>' + S.record.length + '</b>';
+      r.classList.toggle('bad', S.record.length > 0);
+    }
+    var t = $('#rankChip');
+    if (t) t.innerHTML = '🎖️ ' + rank().name + ' <b>' + S.rankDays + '/' + (rank().need || '—') + '</b> · تقييم ' + Math.round(S.score);
+    var sb = $('#sceneBtn');
+    if (sb && isFired()) { sb.classList.add('locked'); sb.innerHTML = '<span>🚫</span>مطرود ' + firedLeft(); }
+    else if (sb) { sb.classList.remove('locked'); }
+  }
+
+  /* ============ شاشة ملفي ============ */
+  var JOBS = [
+    { id: 'delivery', name: 'توصيل طلبات', pay: [18, 26], need: 0, clean: false, where: 'شركة توصيل' },
+    { id: 'shop', name: 'وردية في محل', pay: [25, 40], need: 1, clean: true, where: 'محل هدوم' },
+    { id: 'bank', name: 'موظف بنك', pay: [70, 110], need: 2, clean: true, where: 'البنك' },
+    { id: 'sport', name: 'نادي رياضي', pay: [50, 80], need: 1, clean: true, where: 'النادي' }
+  ];
+
+  function cvLines() {
+    return [
+      'الاسم: ' + ((S.player && S.player.name) || '—'),
+      'الرتبة: ' + rank().name,
+      'أيام شغل: ' + S.workedDays,
+      'مشروبات اتقدمت صح: ' + S.drinksOk,
+      'تقييم الأداء: ' + Math.round(S.score) + '/100',
+      'ملف القضايا: ' + (S.record.length ? S.record.length + ' قضية' : 'نضيف')
+    ];
+  }
+  function scoreFor(job) {
+    var base = 30 + Math.min(40, S.drinksOk) + (S.score - 60) + (S.rank * 8) - (job.clean ? S.record.length * 35 : S.record.length * 8);
+    return Math.max(0, Math.min(100, Math.round(base)));
+  }
+
+  function paintCV() {
+    var box = $('#cvBody');
+    if (!box) return;
+    box.innerHTML =
+      '<div class="cv">' + cvLines().map(function (l) { return '<div class="cvline">' + l + '</div>'; }).join('') + '</div>' +
+      '<h3 class="cvh">شغل متاح</h3>' +
+      JOBS.map(function (j) {
+        var chance = scoreFor(j);
+        var ok = chance >= (j.clean ? 45 : 25);
+        return '<div class="up"><div class="ic">' + (j.id === 'bank' ? '🏦' : j.id === 'sport' ? '🏅' : j.id === 'shop' ? '👕' : '🚚') + '</div>' +
+          '<div class="tx"><div class="t">' + j.name + ' <span class="mini">(' + j.where + ')</span></div>' +
+          '<div class="d">مرتب ' + j.pay[0] + '-' + j.pay[1] + ' 🪙 · فرصة القبول ' + chance + '%</div></div>' +
+          '<button data-job="' + j.id + '">قدّم</button></div>';
+      }).join('') +
+      '<p class="hint">صاحب الشغل بيقرا ملفك: الرتبة، المشروبات اللي قدمتها صح، تقييمك، والقضايا. القضية بتقفل الشغل النضيف.</p>';
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-job]'), function (b) {
+      b.addEventListener('click', function () { apply(b.getAttribute('data-job')); });
+    });
+  }
+
+  function apply(id) {
+    var job = null;
+    JOBS.forEach(function (j) { if (j.id === id) job = j; });
+    if (!job) return;
+    var chance = scoreFor(job);
+    S.jobApplies += 1;
+    var roll = Math.random() * 100;
+    var hired = roll <= chance;
+    var line = '«' + job.where + '» قرأ ملفك: ' + rank().name + '، ' + S.drinksOk + ' مشروب صح، تقييم ' + Math.round(S.score) +
+      (S.record.length ? '، وعليه ' + S.record.length + ' قضية' : '، وملفه نضيف') + '.';
+    if (hired) {
+      var pay = job.pay[0] + Math.floor(Math.random() * (job.pay[1] - job.pay[0] + 1));
+      S.coins += pay; S.points += 10;
+      CS.toast('✅ اتقبلت في ' + job.name + ': +' + pay + ' 🪙');
+    } else {
+      CS.toast('❌ رفضوك في ' + job.name);
+    }
+    var m = $('#cvModal');
+    if (m) {
+      var out = $('#cvResult');
+      if (out) out.innerHTML = '<div class="cvread">' + line + '</div><div class="verdict ' + (hired ? 'ok' : 'bad') + '">' +
+        (hired ? 'مقبول ✅' : 'مرفوض ❌') + '</div>';
+    }
+    CS.save(); CS.paintHud(); paintHud(); paintCV();
+  }
+
+  /* ============ مراجعة الترقية ============ */
+  function review() {
+    var r = rank();
+    if (!r.need) return;
+    var pass = S.score >= r.pass;
+    var next = RANKS[Math.min(S.rank + 1, RANKS.length - 1)];
+    var body = '<div class="taskBig">مراجعة المدير</div>' +
+      '<p class="hint">' + r.name + ' — ' + S.rankDays + ' يوم خدمة، تقييمك ' + Math.round(S.score) + '/100 (المطلوب ' + r.pass + ').</p>';
+    if (pass) {
+      S.rank = Math.min(S.rank + 1, RANKS.length - 1);
+      S.rankDays = 0;
+      S.coins += 80; S.points += 40;
+      body += '<div class="verdict ok">عدّيت المراجعة ✅ — بقيت ' + rank().name + ' ومرتبك زاد</div>';
+      CS.beep(1040, 0.18, 'sine');
+    } else {
+      S.rankDays = 0;
+      body += '<div class="verdict bad">مانجحتش ❌ — المدير قال: «زباين كتير مشيوا وتقييمك واطي. الفترة هتتكرر.»</div>';
+      CS.beep(200, 0.2, 'sawtooth');
+    }
+    var m = $('#reviewModal');
+    if (m) { $('#reviewBody').innerHTML = body; m.hidden = false; }
+    CS.save(); paintHud();
+  }
+
+  /* ============ ربط نهاية اليوم ============ */
+  var oldNewDay = window.CSSleep;
+  window.CSSleep = function () {
+    if (oldNewDay) oldNewDay();
+    if (!isFired()) {
+      S.workedDays += 1;
+      S.rankDays += 1;
+      if (rank().need && S.rankDays >= rank().need) review();
+    }
+    paintHud();
+  };
+
+  /* ============ الشاشات ============ */
+  function buildModals() {
+    if (!$('#firedModal')) {
+      var f = document.createElement('div');
+      f.className = 'modal'; f.id = 'firedModal'; f.hidden = true;
+      f.innerHTML = '<div class="sheet"><h2>🚫 مطرود</h2><div id="firedBody"></div><button class="btn ghost" id="firedClose">قفل</button></div>';
+      document.body.appendChild(f);
+      f.addEventListener('click', function (e) { if (e.target === f) f.hidden = true; });
+      $('#firedClose').addEventListener('click', function () { f.hidden = true; });
+    }
+    if (!$('#cvModal')) {
+      var c = document.createElement('div');
+      c.className = 'modal'; c.id = 'cvModal'; c.hidden = true;
+      c.innerHTML = '<div class="sheet"><h2>📁 ملفي</h2><div id="cvResult"></div><div id="cvBody"></div>' +
+        '<button class="btn ghost" id="cvClose">قفل</button></div>';
+      document.body.appendChild(c);
+      c.addEventListener('click', function (e) { if (e.target === c) c.hidden = true; });
+      $('#cvClose').addEventListener('click', function () { c.hidden = true; });
+    }
+    if (!$('#reviewModal')) {
+      var r = document.createElement('div');
+      r.className = 'modal'; r.id = 'reviewModal'; r.hidden = true;
+      r.innerHTML = '<div class="sheet"><div id="reviewBody"></div><button class="btn ghost" id="revClose">تمام</button></div>';
+      document.body.appendChild(r);
+      $('#revClose').addEventListener('click', function () { r.hidden = true; });
+    }
+  }
+
+  function addChips() {
+    var bar = document.querySelector('.daybar');
+    if (!bar) return;
+    if (!$('#cashChip')) {
+      ['cashChip', 'recordChip', 'rankChip'].forEach(function (id) {
+        var s = document.createElement('span');
+        s.id = id; s.className = 'hudchip';
+        if (id === 'rankChip') {
+          s.className = 'hudchip rank';
+          s.style.cursor = 'pointer';
+          s.addEventListener('click', function () { buildModals(); paintCV(); $('#cvResult').innerHTML = ''; $('#cvModal').hidden = false; });
+        }
+        bar.appendChild(s);
+      });
+    }
+    paintHud();
+  }
+
+  if (document.readyState === 'complete') setTimeout(function () { buildModals(); addChips(); }, 700);
+  else window.addEventListener('load', function () { setTimeout(function () { buildModals(); addChips(); }, 700); });
+  setInterval(function () { if (document.querySelector('#sceneBtn')) paintHud(); }, 2000);
+
+  window.CSCareer = { review: review, fire: fire, isFired: isFired };
 })();
 
 </script>
