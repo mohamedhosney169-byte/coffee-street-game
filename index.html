@@ -428,6 +428,9 @@ body{
 .verdict.ok{background:#2f6b48;color:#d8ffe9}
 .verdict.bad{background:#5a2a2a;color:#ffd0d0}
 
+.bankRow{display:flex;gap:6px;margin:8px 0}
+.bankRow .btn{font-size:11px;padding:10px 4px}
+
 /* الشارع المرسوم */
 .street{padding:0!important;background:#2b2018}
 .street.night{filter:saturate(.9) brightness(.82)}
@@ -2335,6 +2338,9 @@ window.__INLINE__=true;
   }
   function scoreFor(job) {
     var base = 30 + Math.min(40, S.drinksOk) + (S.score - 60) + (S.rank * 8) - (job.clean ? S.record.length * 35 : S.record.length * 8);
+    if (window.CSShops) base += CSShops.clothingBonus();
+    if (job.id === 'bank' && window.CSShops && CSShops.phoneTier() < 2) base -= 30;
+    if (job.id === 'delivery' && window.CSShops && CSShops.phoneTier() < 1) base -= 25;
     return Math.max(0, Math.min(100, Math.round(base)));
   }
 
@@ -2483,7 +2489,9 @@ window.__INLINE__=true;
   var SHOPS = [
     { id: 'cafe', name: 'كافيه الشارع', open: 8, close: 22, ic: '☕' },
     { id: 'clothes', name: 'محل هدوم', open: 10, close: 21, ic: '👕' },
-    { id: 'grocery', name: 'بقالة الحاج سيد', open: 7, close: 23, ic: '🥫' }
+    { id: 'grocery', name: 'بقالة الحاج سيد', open: 7, close: 23, ic: '🥫' },
+    { id: 'phone', name: 'محل موبايلات', open: 10, close: 20, ic: '📱' },
+    { id: 'bank', name: 'البنك', open: 9, close: 14, ic: '🏦' }
   ];
 
   function hourNow() { return (S.dayMin || 480) / 60; }
@@ -2535,6 +2543,8 @@ window.__INLINE__=true;
     if (isOpen(s)) {
       CS.toast(s.name + ' فاتح — تقدر تدخل');
       if (s.id === 'clothes' && window.CSClothes) window.CSClothes.open();
+      if (s.id === 'phone' && window.CSShops) window.CSShops.openPhone();
+      if (s.id === 'bank' && window.CSShops) window.CSShops.openBank();
       if (s.id === 'cafe') { if ($('#sceneBtn')) $('#sceneBtn').click(); }
     } else {
       CS.toast('🔒 ' + s.name + ' مقفول — بيفتح ' + s.open + ':00');
@@ -2564,6 +2574,160 @@ window.__INLINE__=true;
   else window.addEventListener('load', function () { setTimeout(paintStreet, 800); });
 
   window.CSStreet = { paint: paintStreet, isOpen: isOpen, shops: SHOPS };
+})();
+
+;
+/* كافيه الشارع — محل الهدوم، محل الموبايلات، والبنك/ATM */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.CS.state;
+
+  if (!S.outfit) S.outfit = 'casual';
+  if (!S.phone) S.phone = 'old';
+  if (typeof S.bank !== 'number') S.bank = 0;
+  if (typeof S.bankOpen !== 'boolean') S.bankOpen = false;
+
+  var CLOTHES = [
+    { id: 'casual', name: 'هدوم عادية', price: 0, look: 'عادي', bonus: 0 },
+    { id: 'clean', name: 'هدوم نضيفة', price: 120, look: 'مرتب', bonus: 8 },
+    { id: 'formal', name: 'بدلة رسمي', price: 380, look: 'رسمي', bonus: 18 }
+  ];
+  var PHONES = [
+    { id: 'old', name: 'موبايل قديم', price: 0, unlock: 'مكالمات بس' },
+    { id: 'smart', name: 'موبايل ذكي', price: 450, unlock: 'شغل التوصيل والأونلاين' },
+    { id: 'pro', name: 'موبايل محترم', price: 950, unlock: 'شغل البنك والشغل المكتبي' }
+  ];
+
+  function clothingBonus() {
+    var b = 0;
+    CLOTHES.forEach(function (c) { if (c.id === S.outfit) b = c.bonus; });
+    return b;
+  }
+  function phoneTier() { return S.phone === 'pro' ? 2 : S.phone === 'smart' ? 1 : 0; }
+
+  /* ---------- شاشات ---------- */
+  function sheet(id, title) {
+    var m = $('#' + id);
+    if (m) return m;
+    m = document.createElement('div');
+    m.className = 'modal'; m.id = id; m.hidden = true;
+    m.innerHTML = '<div class="sheet"><h2>' + title + '</h2><div id="' + id + 'Body"></div>' +
+      '<button class="btn ghost" data-close="' + id + '">قفل</button></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.hidden = true; });
+    m.querySelector('[data-close]').addEventListener('click', function () { m.hidden = true; });
+    return m;
+  }
+
+  function openClothes() {
+    var m = sheet('shopClothes', '👕 محل هدوم');
+    $('#shopClothesBody').innerHTML = CLOTHES.map(function (c) {
+      var owned = S.outfit === c.id;
+      return '<div class="up"><div class="ic">' + (c.id === 'formal' ? '🤵' : c.id === 'clean' ? '👕' : '👖') + '</div>' +
+        '<div class="tx"><div class="t">' + c.name + (owned ? ' — لابسها' : '') + '</div>' +
+        '<div class="d">الشكل: ' + c.look + ' · فرصة القبول +' + c.bonus + '%</div></div>' +
+        '<button data-cloth="' + c.id + '"' + (owned ? ' disabled' : '') + '>' + (c.price ? c.price + ' 🪙' : 'عندك') + '</button></div>';
+    }).join('') + '<p class="hint">الهدوم الرسمي بتفرق في مقابلة الشغل والبنك. عادي كفاية للكافيه.</p>';
+    Array.prototype.forEach.call($('#shopClothesBody').querySelectorAll('button[data-cloth]'), function (b) {
+      b.addEventListener('click', function () { buyCloth(b.getAttribute('data-cloth')); });
+    });
+    m.hidden = false;
+  }
+
+  function buyCloth(id) {
+    var c = null;
+    CLOTHES.forEach(function (x) { if (x.id === id) c = x; });
+    if (!c) return;
+    if (S.coins < c.price) { CS.toast('محتاج ' + (c.price - S.coins) + ' 🪙 كمان'); return; }
+    S.coins -= c.price; S.outfit = c.id;
+    CS.paintHud(); CS.save(); openClothes();
+    CS.toast('👕 لبست ' + c.name); CS.beep(760, 0.12, 'sine');
+  }
+
+  function openPhone() {
+    var m = sheet('shopPhone', '📱 محل موبايلات');
+    $('#shopPhoneBody').innerHTML = PHONES.map(function (p) {
+      var owned = S.phone === p.id;
+      return '<div class="up"><div class="ic">' + (p.id === 'pro' ? '📱' : p.id === 'smart' ? '📲' : '☎️') + '</div>' +
+        '<div class="tx"><div class="t">' + p.name + (owned ? ' — معاك' : '') + '</div>' +
+        '<div class="d">' + p.unlock + '</div></div>' +
+        '<button data-phone="' + p.id + '"' + (owned ? ' disabled' : '') + '>' + (p.price ? p.price + ' 🪙' : 'عندك') + '</button></div>';
+    }).join('') + '<p class="hint">الموبايل الأحسن بيفتح شغل أحسن (توصيل، بنك، شغل مكتبي).</p>';
+    Array.prototype.forEach.call($('#shopPhoneBody').querySelectorAll('button[data-phone]'), function (b) {
+      b.addEventListener('click', function () { buyPhone(b.getAttribute('data-phone')); });
+    });
+    m.hidden = false;
+  }
+
+  function buyPhone(id) {
+    var p = null;
+    PHONES.forEach(function (x) { if (x.id === id) p = x; });
+    if (!p) return;
+    if (S.coins < p.price) { CS.toast('محتاج ' + (p.price - S.coins) + ' 🪙 كمان'); return; }
+    S.coins -= p.price; S.phone = p.id;
+    CS.paintHud(); CS.save(); openPhone();
+    CS.toast('📱 جبت ' + p.name); CS.beep(820, 0.12, 'sine');
+  }
+
+  function openBank() {
+    var m = sheet('bankModal', '🏦 البنك');
+    var canOpen = S.outfit !== 'casual' && S.record.length === 0;
+    $('#bankModalBody').innerHTML =
+      (S.bankOpen
+        ? '<div class="rowline"><span>رصيدك في البنك</span><b>' + Math.round(S.bank) + ' 🪙</b></div>' +
+          '<div class="rowline"><span>كاش معاك</span><b>' + Math.round(S.coins) + ' 🪙</b></div>' +
+          '<div class="bankRow"><button class="btn" id="dep">إيداع 50</button><button class="btn" id="wd">سحب 50</button><button class="btn" id="tr">تحويل 30</button></div>' +
+          '<p class="hint">الكاش اللي معاك ممكن يتسرق — اللي في البنك أأمن.</p>'
+        : '<p class="hint">فتح حساب محتاج شكل مرتب (مش هدوم عادية) وملف نضيف من غير قضايا.</p>' +
+          '<div class="rowline"><span>هدومك</span><b>' + (S.outfit === 'casual' ? 'عادية ❌' : 'مرتبة ✅') + '</b></div>' +
+          '<div class="rowline"><span>ملفك</span><b>' + (S.record.length ? S.record.length + ' قضية ❌' : 'نضيف ✅') + '</b></div>' +
+          '<button class="btn primary" id="openAcct"' + (canOpen ? '' : ' disabled') + '>افتح حساب</button>');
+    if (S.bankOpen) {
+      $('#dep').addEventListener('click', function () { move(50, true); });
+      $('#wd').addEventListener('click', function () { move(50, false); });
+      $('#tr').addEventListener('click', function () { transfer(30); });
+    } else if ($('#openAcct')) {
+      $('#openAcct').addEventListener('click', function () {
+        if (!canOpen) return;
+        S.bankOpen = true; S.bank = 0; CS.save(); openBank();
+        CS.toast('🏦 الحساب اتفتح'); CS.beep(900, 0.14, 'sine');
+      });
+    }
+    m.hidden = false;
+  }
+
+  function move(amount, deposit) {
+    if (deposit) {
+      if (S.coins < amount) { CS.toast('مش معاك كفاية'); return; }
+      S.coins -= amount; S.bank += amount;
+    } else {
+      if (S.bank < amount) { CS.toast('الرصيد مش كفاية'); return; }
+      S.bank -= amount; S.coins += amount;
+    }
+    CS.paintHud(); CS.save(); openBank();
+    CS.toast((deposit ? 'إيداع ' : 'سحب ') + amount + ' 🪙');
+  }
+
+  function transfer(amount) {
+    if (S.bank < amount) { CS.toast('الرصيد مش كفاية'); return; }
+    S.bank -= amount;
+    CS.save(); openBank();
+    CS.toast('💸 حوّلت ' + amount + ' 🪙 لصاحبك من غير ما تخرج من البيت');
+  }
+
+  window.CSShops = { openClothes: openClothes, openPhone: openPhone, openBank: openBank, clothingBonus: clothingBonus, phoneTier: phoneTier };
+  window.CSClothes = { open: openClothes };
+
+  /* المحلات في الشارع بقت تفتح الشاشات دي */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-shop]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-shop');
+    if (id === 'clothes') openClothes();
+    if (id === 'phone') openPhone();
+    if (id === 'bank') openBank();
+  }, true);
 })();
 
 ;
