@@ -16,7 +16,7 @@
   var SAVE = 'coffee-street-v1';
 
   var state = {
-    coins: 0, level: 1, served: 0, best: 0,
+    coins: 0, level: 1, served: 0, best: 0, points: 0, stage: 1,
     cap: 2, brewMs: 1500, tipMul: 1, spawnMs: 3600,
     customers: [], cup: null, brewing: null,
     nextSpawn: 1400, sound: true, buildings: 6, up: {}
@@ -34,6 +34,7 @@
     try {
       localStorage.setItem(SAVE, JSON.stringify({
         coins: state.coins, level: state.level, served: state.served, best: state.best,
+        points: state.points, stage: state.stage,
         cap: state.cap, brewMs: state.brewMs, tipMul: state.tipMul, spawnMs: state.spawnMs,
         up: state.up, buildings: state.buildings, sound: state.sound
       }));
@@ -45,6 +46,7 @@
       if (d && typeof d.coins === 'number') {
         state.coins = d.coins; state.level = d.level || 1; state.served = d.served || 0;
         state.best = d.best || 0; state.cap = d.cap || 2; state.brewMs = d.brewMs || 1500;
+        state.points = d.points || 0; state.stage = d.stage || 1;
         state.tipMul = d.tipMul || 1; state.spawnMs = d.spawnMs || 3600;
         state.up = d.up || {}; state.buildings = d.buildings || 6;
         state.sound = d.sound !== false;
@@ -130,8 +132,9 @@
   /* ---------- HUD ---------- */
   function paintHud() {
     $('#coins').textContent = state.coins;
+    if ($('#points')) $('#points').textContent = state.points;
     $('#level').textContent = state.level;
-    $('#served').textContent = state.served;
+    if ($('#served')) $('#served').textContent = state.served;
     $('#soundBtn').textContent = state.sound ? '🔊' : '🔇';
     var need = state.level * 6, prev = (state.level - 1) * 6;
     var pct = Math.max(0, Math.min(100, ((state.served - prev) / 6) * 100));
@@ -145,6 +148,7 @@
     }
     var affordable = UPGRADES.some(function (u) { return (state.up[u.id] || 0) < u.max && state.coins >= u.cost(state.up[u.id] || 0); });
     $('#upgradeBadge').hidden = !affordable;
+    if (window.CS) CS.paint();
   }
 
   /* ---------- البار ---------- */
@@ -190,7 +194,8 @@
   function spawn() {
     if (state.customers.length >= state.cap) return;
     var d = DRINKS[Math.floor(Math.random() * DRINKS.length)];
-    var patience = Math.max(11000, 21000 - state.level * 700);
+    var pmul = window.CS_STAGE ? window.CS_STAGE.patience : 1;
+    var patience = Math.max(8000, (21000 - state.level * 700) * pmul);
     state.customers.push({
       id: 'c' + Date.now() + Math.random().toString(16).slice(2, 6),
       name: NAMES[Math.floor(Math.random() * NAMES.length)],
@@ -260,15 +265,19 @@
       return;
     }
     var d = drinkOf(c.drink);
+    var smul = window.CS_STAGE ? window.CS_STAGE.price : 1;
+    var base = Math.round(d.price * smul);
     var fast = c.patience / c.max > 0.6;
-    var tip = fast ? Math.round(d.price * 0.4 * state.tipMul) : 0;
-    var total = d.price + tip;
+    var tip = fast ? Math.round(base * 0.4 * state.tipMul) : 0;
+    var total = base + tip;
     state.coins += total;
     state.served += 1;
+    state.points += 10 + (tip ? 5 : 0);
     state.cup = null;
     state.customers.splice(i, 1);
     beep(880, 0.1, 'sine');
     toast('+' + total + ' 🪙' + (tip ? ' (بقشيش ' + tip + ')' : ''));
+    if (window.CS) CS.hook('serve', { total: total, tip: tip, drink: c.drink });
     levelCheck();
     paintHud(); paintBrew(); paintQueue(); save();
   }
@@ -281,11 +290,13 @@
       addBuilding();
       if (state.level === 2) { state.cap += 1; }
       toast('🎉 المستوى ' + state.level + '! الشارع كبر +' + bonus + ' 🪙');
+      if (window.CS) CS.hook('level', { level: state.level });
       beep(1040, 0.18, 'sine');
     }
   }
   function leave(c) {
     state.customers = state.customers.filter(function (x) { return x.id !== c.id; });
+    if (window.CS) CS.hook('walkout', {});
     toast(c.name + ' مشي من غير ما يشرب 😕');
     beep(220, 0.15, 'sawtooth');
     paintQueue();
@@ -388,7 +399,17 @@
   });
   $('#closeModal').addEventListener('click', function () { $('#modal').hidden = true; });
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') $('#modal').hidden = true; });
-  $('#shareBtn').addEventListener('click', share);
+
+  window.CS = {
+    state: state, DRINKS: DRINKS, UPGRADES: UPGRADES, toast: toast, save: save, beep: beep,
+    paintHud: paintHud, paintQueue: paintQueue, paintBrew: paintBrew, paintStreet: paintStreet,
+    drinkOf: drinkOf, nameOf: nameOf,
+    addCoins: function (v) { state.coins += v; paintHud(); save(); },
+    addPoints: function (v) { state.points += v; paintHud(); save(); },
+    hook: function (name, data) {
+      try { if (window.CSOn && CSOn[name]) CSOn[name](data); } catch (e) {}
+    }
+  };
 
   setInterval(tick, 100);
   setTimeout(function () { spawn(); }, 600);

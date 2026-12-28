@@ -38,7 +38,7 @@ body{
 /* ---------- الشارع ---------- */
 .street{
   position:relative;flex:1 1 auto;min-height:190px;max-height:344px;border-radius:var(--r);overflow:hidden;
-  background:linear-gradient(#2b3a5c 0%,#4a5570 45%,#8b6a52 46%,#6d5340 100%);
+  background:linear-gradient(var(--sky1,#2b3a5c) 0%,var(--sky2,#4a5570) 45%,var(--gnd1,#8b6a52) 46%,var(--gnd2,#6d5340) 100%);
   border:1px solid var(--line);
 }
 .street::after{content:"";position:absolute;inset-inline:0;bottom:26px;height:3px;
@@ -165,3 +165,38 @@ body{
 /* ---------- طربيزات الشارع ---------- */
 .table{position:absolute;bottom:27px;width:20px;height:20px;z-index:3;display:grid;place-items:center;font-size:12px}
 .table::before{content:"";position:absolute;bottom:0;width:20px;height:6px;border-radius:50%;background:#6b4423;border:1px solid #00000066}
+
+/* ---------- شريط الأزرار تحت ---------- */
+.foot{gap:6px}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  font-family:inherit;font-weight:700;font-size:9px;padding:7px 2px;position:relative}
+.nav-btn span{font-size:17px;line-height:1}
+.nav-btn.primary{background:linear-gradient(#f0a13c,#c9762a);border-color:#ffd08a;color:#241100}
+.nav-btn:active{transform:scale(.97)}
+.nav-btn .badge{position:absolute;top:3px;inset-inline-start:6px}
+
+/* ---------- عربية (سواقة) ---------- */
+.overlay{position:fixed;inset:0;z-index:40;background:#0b0a09;display:flex;flex-direction:column;
+  max-width:520px;margin:0 auto}
+.overlay[hidden]{display:none}
+.carhud{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:14px;font-weight:800}
+.carhud b{color:var(--gold)}
+.carhud .hud-btn{margin-inline-start:auto;width:auto;padding:0 12px}
+.road{position:relative;flex:1;overflow:hidden;background:
+  linear-gradient(#20262b 0 50%,#1a1f24 50% 100%);border-top:3px solid #3a4450;border-bottom:3px solid #3a4450}
+.road .lane{position:absolute;inset-inline-start:50%;top:0;bottom:0;width:6px;margin-inline-start:-3px;
+  background:repeating-linear-gradient(#e9d6b8 0 26px,transparent 26px 52px);opacity:.5}
+.car2{position:absolute;bottom:18px;font-size:34px;transition:left .06s linear}
+.obst{position:absolute;font-size:26px}
+.coin2{position:absolute;font-size:22px}
+.carbtns{display:flex;gap:10px;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+.bigbtn{flex:1;height:64px;font-size:26px;border-radius:16px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt)}
+.bigbtn:active{background:#4a3427}
+
+/* ---------- البيت ---------- */
+.house{height:150px;border-radius:14px;border:1px solid var(--line);margin-bottom:10px;
+  background:linear-gradient(#1d2a3a,#0f151d);position:relative;overflow:hidden}
+.house .hrow{position:absolute;inset-inline:8px;bottom:8px;display:flex;justify-content:space-around;align-items:flex-end;font-size:26px}
+.house .lvl{position:absolute;top:8px;inset-inline-start:10px;font-size:11px;font-weight:800;color:var(--gold)}

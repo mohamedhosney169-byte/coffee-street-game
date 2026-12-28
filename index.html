@@ -14,7 +14,8 @@
   <header class="hud">
     <div class="hud-item"><span class="ico">🪙</span><b id="coins">0</b></div>
     <div class="hud-item"><span class="ico">⭐</span><span>مستوى <b id="level">1</b></span></div>
-    <div class="hud-item"><span class="ico">☑️</span><b id="served">0</b></div>
+    <div class="hud-item"><span class="ico">🏅</span><b id="points">0</b></div>
+    <button id="shareBtn" class="hud-btn" aria-label="شارك">📤</button>
     <button id="soundBtn" class="hud-btn" aria-label="الصوت">🔊</button>
   </header>
 
@@ -68,8 +69,11 @@
   </section>
 
   <footer class="foot">
-    <button id="upgradeBtn" class="btn primary">🛠️ تطويرات<span class="badge" id="upgradeBadge" hidden>!</span></button>
-    <button id="shareBtn" class="btn">📤 شارك</button>
+    <button id="upgradeBtn" class="nav-btn primary"><span>🛠️</span>تطويرات<span class="badge" id="upgradeBadge" hidden>!</span></button>
+    <button id="missionBtn" class="nav-btn"><span>🎯</span>مهام<span class="badge" id="missionBadge" hidden>!</span></button>
+    <button id="stageBtn" class="nav-btn"><span>🗺️</span>مراحل</button>
+    <button id="carBtn" class="nav-btn"><span>🚗</span>عربية</button>
+    <button id="houseBtn" class="nav-btn"><span>🏠</span>بيت</button>
   </footer>
 </div>
 
@@ -88,7 +92,54 @@
     <button class="btn ghost" id="closeModal">قفل</button>
   </div>
 </div>
+<div class="modal" id="missionModal" hidden>
+  <div class="sheet">
+    <h2>🎯 مهام اليوم</h2>
+    <p class="hint">بتتجدّد كل يوم. خلّص المهمة وخد فلوس ونقط.</p>
+    <div id="missionList"></div>
+    <button class="btn ghost" id="closeMission">قفل</button>
+  </div>
+</div>
+
+<div class="modal" id="stageModal" hidden>
+  <div class="sheet">
+    <h2>🗺️ مراحل المدينة</h2>
+    <p class="hint">كل مرحلة حيّ جديد بشكله وزباين أصعب وفلوس أكتر.</p>
+    <div id="stageList"></div>
+    <button class="btn ghost" id="closeStage">قفل</button>
+  </div>
+</div>
+
+<div class="modal" id="houseModal" hidden>
+  <div class="sheet">
+    <h2>🏠 البيت</h2>
+    <p class="hint">طوّر بيتك — كل مستوى في البيت بيزوّد فلوسك 5%.</p>
+    <div id="houseView"></div>
+    <div id="houseList"></div>
+    <button class="btn ghost" id="closeHouse">قفل</button>
+  </div>
+</div>
+
+<div class="overlay" id="carOverlay" hidden>
+  <div class="carhud">
+    <span>🪙 <b id="carCoins">0</b></span>
+    <span>⏱️ <b id="carTime">20</b></span>
+    <button id="carExit" class="hud-btn">✖</button>
+  </div>
+  <div class="road" id="road">
+    <div class="lane"></div>
+    <div id="car" class="car2">🚗</div>
+  </div>
+  <div class="carbtns">
+    <button id="leftBtn" class="bigbtn">◀</button>
+    <button id="rightBtn" class="bigbtn">▶</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 <script src="game.js"></script>
+<script src="features.js"></script>
+<script src="drive.js"></script>
+<script src="house.js"></script>
 </body>
 </html>
